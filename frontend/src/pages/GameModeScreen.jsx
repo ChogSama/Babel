@@ -1,199 +1,141 @@
 import { useState } from 'react';
-import { StarBackground } from '../components/UI';
+import { Icon } from '../components/Icons';
 
 const MODES = [
   {
     id: 'expedition',
-    icon: '🗺️',
+    icon: 'map',
     title: 'Language Expedition',
     subtitle: 'Structured Journey',
-    desc: 'Journey through one language with 5–10 progressively harder questions. Build vocabulary and comprehension stage by stage.',
+    desc: 'Journey through one language with 5–10 progressively harder questions. Build vocabulary stage by stage.',
     stages: ['Discovery', 'Recognition', 'Comprehension', 'Independence', 'Mastery'],
-    color: 'var(--clr-primary)',
-    glow: 'var(--clr-primary-glow)',
+    color: 'var(--clr-primary-light)',
     badge: 'Recommended',
-    badgeColor: 'var(--clr-primary)',
+    badgeClass: 'badge-primary',
+    ctaLabel: 'Select Language',
     navigateTo: 'language-select',
   },
   {
     id: 'random',
-    icon: '🎲',
+    icon: 'shuffle',
     title: 'Random Challenge',
     subtitle: 'Wild Card Mode',
-    desc: 'Surprise questions drawn from all unlocked languages. Test your adaptability across Finnish, Spanish, French, and more.',
+    desc: 'Surprise questions drawn from all unlocked languages. Test adaptability across Finnish, Spanish, French, and German.',
     stages: null,
     color: 'var(--clr-accent)',
-    glow: 'var(--clr-accent-glow)',
     badge: 'Unlocked',
-    badgeColor: 'var(--clr-accent)',
-    navigateTo: 'random-start',  },
+    badgeClass: 'badge-accent',
+    ctaLabel: 'Start Random',
+    navigateTo: 'random-start',
+  },
   {
     id: 'daily',
-    icon: '📅',
+    icon: 'calendar',
     title: 'Daily Challenge',
     subtitle: 'One Per Day',
-    desc: 'A single curated question shared by all players today. Come back every day to maintain your streak and earn bonus XP.',
+    desc: 'A single curated question shared by all players today. Return every day to maintain your streak.',
     stages: null,
     color: 'var(--clr-gold)',
-    glow: 'var(--clr-gold-glow)',
     badge: 'New Today',
-    badgeColor: 'var(--clr-gold)',
+    badgeClass: 'badge-gold',
+    ctaLabel: 'Take Challenge',
     navigateTo: 'daily',
   },
 ];
 
 export function GameModeScreen({ onNavigate, onRandomStart, dailyChallenge }) {
-  const [hovered, setHovered] = useState(null);
-  const [selected, setSelected] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
 
   const handleSelect = (mode) => {
-    setSelected(mode.id);
-    setTimeout(() => {
-      if (mode.id === 'random' && onRandomStart) {
-        onRandomStart();
-      } else {
-        onNavigate(mode.navigateTo);
-      }
-    }, 180);
+    setSelectedId(mode.id);
+    if (mode.id === 'random' && onRandomStart) {
+      onRandomStart();
+    } else {
+      onNavigate(mode.navigateTo);
+    }
   };
 
   return (
-    <div className="screen" style={{ padding: '100px 0 60px', position: 'relative' }}>
-      <StarBackground />
-      <div className="bg-animated" />
-
-      <div className="container" style={{ position: 'relative', zIndex: 1, maxWidth: '900px' }}>
+    <main id="main-content" tabIndex={-1} className="screen">
+      <div className="container container-medium">
         {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '56px', animation: 'fadeIn 0.5s ease' }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: '8px',
-            padding: '5px 18px',
-            background: 'rgba(124,58,255,0.08)',
-            border: '1px solid rgba(124,58,255,0.2)',
-            borderRadius: 'var(--radius-full)',
-            marginBottom: '20px',
-          }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--clr-primary-light)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              ⚔️ Choose Your Mode
-            </span>
+        <header className="text-center animate-fadeIn" style={{ marginBottom: '40px' }}>
+          <div className="badge badge-primary" style={{ padding: '5px 14px', marginBottom: '16px' }}>
+            <Icon name="swords" size={13} />
+            <span>Choose Your Mode</span>
           </div>
-          <h1 style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(2rem, 5vw, 3.2rem)',
-            fontWeight: 900,
-            letterSpacing: '0.08em',
-            background: 'linear-gradient(135deg, #fff 0%, var(--clr-primary-light) 60%, var(--clr-accent) 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            marginBottom: '12px',
-          }}>
-            Select Challenge Mode
-          </h1>
-          <p style={{ color: 'var(--clr-text-muted)', fontSize: '1rem', maxWidth: '480px', margin: '0 auto' }}>
+          <h1 style={{ marginBottom: '10px' }}>Select Challenge Mode</h1>
+          <p style={{ color: 'var(--clr-text-muted)', fontSize: '0.98rem', maxWidth: '480px', margin: '0 auto' }}>
             Each mode offers a different way to decode, discover, and conquer foreign languages.
           </p>
-        </div>
+        </header>
 
         {/* Mode Cards */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: '20px',
-          marginBottom: '48px',
-          animation: 'fadeIn 0.6s ease 0.1s both',
-        }}>
+        <section className="grid-3" aria-label="Game modes" style={{ marginBottom: '36px' }}>
           {MODES.map((mode) => {
-            const isHovered = hovered === mode.id;
-            const isSelected = selected === mode.id;
+            const isSelected = selectedId === mode.id;
             return (
-              <div
+              <article
                 key={mode.id}
                 id={`mode-card-${mode.id}`}
                 className="card"
-                onClick={() => handleSelect(mode)}
-                onMouseEnter={() => setHovered(mode.id)}
-                onMouseLeave={() => setHovered(null)}
                 style={{
-                  cursor: 'pointer',
-                  padding: '32px 24px',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   textAlign: 'center',
-                  borderColor: isHovered || isSelected ? mode.color : 'var(--clr-border)',
-                  boxShadow: isHovered || isSelected ? `0 0 32px ${mode.glow}` : 'none',
-                  transform: isHovered ? 'translateY(-4px)' : 'translateY(0)',
-                  transition: 'all 0.25s ease',
-                  background: isHovered
-                    ? `radial-gradient(ellipse at 50% 0%, ${mode.color}0d, transparent 70%), rgba(16,18,38,0.95)`
-                    : 'rgba(16,18,38,0.95)',
+                  borderColor: isSelected ? mode.color : 'var(--clr-border)',
+                  borderTopWidth: '3px',
+                  borderTopColor: mode.color,
                 }}
               >
-                {/* Badge */}
-                <div style={{
-                  alignSelf: 'flex-end',
-                  fontSize: '0.65rem', fontWeight: 700,
-                  textTransform: 'uppercase', letterSpacing: '0.08em',
-                  color: mode.badgeColor,
-                  background: `${mode.badgeColor}18`,
-                  border: `1px solid ${mode.badgeColor}40`,
-                  borderRadius: 'var(--radius-full)',
-                  padding: '3px 10px',
-                  marginBottom: '16px',
-                }}>
-                  {mode.badge}
+                <div style={{ alignSelf: 'flex-end', marginBottom: '12px' }}>
+                  <span className={`badge ${mode.badgeClass}`}>{mode.badge}</span>
                 </div>
 
-                {/* Icon */}
-                <div style={{
-                  fontSize: '3.2rem',
-                  marginBottom: '16px',
-                  animation: isHovered ? 'float 2s ease-in-out infinite' : 'none',
-                }}>
-                  {mode.icon}
+                <div
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--clr-bg-surface)',
+                    border: `1px solid ${mode.color}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: mode.color,
+                    marginBottom: '14px',
+                  }}
+                >
+                  <Icon name={mode.icon} size={26} />
                 </div>
 
-                {/* Title */}
-                <h3 style={{
-                  fontSize: '1.1rem', fontWeight: 700,
-                  color: isHovered ? mode.color : 'var(--clr-text-primary)',
-                  marginBottom: '4px',
-                  transition: 'color 0.2s',
-                }}>
-                  {mode.title}
-                </h3>
-                <div style={{
-                  fontSize: '0.72rem', color: mode.color,
-                  textTransform: 'uppercase', letterSpacing: '0.08em',
-                  fontWeight: 600, marginBottom: '12px',
-                }}>
+                <h2 style={{ fontSize: '1.15rem', marginBottom: '4px' }}>{mode.title}</h2>
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    color: mode.color,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.08em',
+                    fontWeight: 600,
+                    marginBottom: '12px',
+                  }}
+                >
                   {mode.subtitle}
                 </div>
 
-                {/* Description */}
-                <p style={{
-                  fontSize: '0.83rem', color: 'var(--clr-text-muted)',
-                  lineHeight: 1.6, marginBottom: '16px', flexGrow: 1,
-                }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--clr-text-muted)', lineHeight: 1.55, marginBottom: '16px', flexGrow: 1 }}>
                   {mode.desc}
                 </p>
 
-                {/* Stages (Expedition only) */}
                 {mode.stages && (
                   <div style={{ width: '100%', marginBottom: '16px' }}>
                     <div style={{ fontSize: '0.68rem', color: 'var(--clr-text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                       Expedition Stages
                     </div>
-                    <div style={{ display: 'flex', gap: '4px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <div className="flex justify-center flex-wrap gap-2">
                       {mode.stages.map((stage, i) => (
-                        <span key={i} style={{
-                          fontSize: '0.65rem', padding: '2px 8px',
-                          borderRadius: 'var(--radius-full)',
-                          background: `${mode.color}18`,
-                          border: `1px solid ${mode.color}30`,
-                          color: mode.color,
-                        }}>
+                        <span key={i} className="badge badge-neutral" style={{ textTransform: 'none', fontSize: '0.7rem' }}>
                           {stage}
                         </span>
                       ))}
@@ -201,49 +143,38 @@ export function GameModeScreen({ onNavigate, onRandomStart, dailyChallenge }) {
                   </div>
                 )}
 
-                {/* Daily stats */}
                 {mode.id === 'daily' && dailyChallenge && (
-                  <div style={{
-                    width: '100%', fontSize: '0.75rem',
-                    color: 'var(--clr-gold)',
-                    background: 'rgba(255,215,0,0.06)',
-                    border: '1px solid rgba(255,215,0,0.15)',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '8px',
-                    marginBottom: '12px',
-                  }}>
-                    🏆 {dailyChallenge.completedBy.toLocaleString()} players completed · avg {dailyChallenge.avgScore}pts
+                  <div
+                    className="surface-row flex items-center justify-center gap-2"
+                    style={{ width: '100%', fontSize: '0.75rem', color: 'var(--clr-gold)', marginBottom: '14px' }}
+                  >
+                    <Icon name="trophy" size={14} />
+                    <span>{dailyChallenge.completedBy.toLocaleString()} completed · avg {dailyChallenge.avgScore} pts</span>
                   </div>
                 )}
 
-                {/* CTA */}
                 <button
+                  type="button"
                   id={`btn-select-${mode.id}`}
-                  className="btn btn-sm"
-                  style={{
-                    width: '100%',
-                    background: isHovered ? mode.color : 'transparent',
-                    border: `1px solid ${mode.color}`,
-                    color: isHovered ? '#fff' : mode.color,
-                    transition: 'all 0.2s ease',
-                    marginTop: 'auto',
-                  }}
-                  onClick={(e) => { e.stopPropagation(); handleSelect(mode); }}
+                  className="btn btn-outline"
+                  style={{ width: '100%', borderColor: mode.color, color: mode.color, marginTop: 'auto' }}
+                  onClick={() => handleSelect(mode)}
                 >
-                  {mode.id === 'expedition' ? '🗺️ Select Language →' : mode.id === 'random' ? '🎲 Start Random →' : '📅 Take Challenge →'}
+                  <span>{mode.ctaLabel}</span>
+                  <Icon name="arrowRight" size={16} />
                 </button>
-              </div>
+              </article>
             );
           })}
-        </div>
+        </section>
 
-        {/* Back button */}
-        <div style={{ textAlign: 'center', animation: 'fadeIn 0.6s ease 0.3s both' }}>
-          <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('home')}>
-            ← Back to Home
+        <div className="text-center">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('home')}>
+            <Icon name="arrowLeft" size={15} />
+            <span>Back to Home</span>
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,177 +1,163 @@
-import { useState } from 'react';
-import { StarBackground } from '../components/UI';
+import { useEffect, useRef, useState } from 'react';
+import { LanguageBadge } from '../components/UI';
+import { Icon } from '../components/Icons';
+import { LANGUAGE_META } from '../utils/gameUtils';
 
-export function DailyChallengeScreen({ dailyChallenge, player, onStart, onNavigate }) {
+export function DailyChallengeScreen({ dailyChallenge, player, dailyCompleted, onStart, onNavigate }) {
   const [starting, setStarting] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleStart = () => {
     setStarting(true);
-    setTimeout(() => onStart(), 200);
+    timerRef.current = setTimeout(() => {
+      setStarting(false);
+      onStart();
+    }, 150);
   };
 
   const question = dailyChallenge?.question;
-  const languageFlags = { fi: '🇫🇮', es: '🇪🇸', fr: '🇫🇷', de: '🇩🇪', en: '🇬🇧' };
-  const languageNames = { fi: 'Finnish', es: 'Spanish', fr: 'French', de: 'German', en: 'English' };
-  const langId = question?.languageId;
+  const langMeta = LANGUAGE_META[question?.languageId];
+
+  const rules = [
+    { icon: 'bookOpen', text: 'Use Power-ups to decode the foreign-language question' },
+    { icon: 'target',   text: 'Answer correctly for maximum points' },
+    { icon: 'zap',      text: 'Faster answers earn higher scores before time expires' },
+    { icon: 'lightbulb',text: 'Each Power-up used reduces your potential score' },
+    { icon: 'trophy',   text: 'Your score contributes to your daily streak bonus' },
+  ];
 
   return (
-    <div className="screen" style={{ padding: '100px 0 60px', position: 'relative' }}>
-      <StarBackground />
-      <div className="bg-animated" />
-
-      <div className="container" style={{ position: 'relative', zIndex: 1, maxWidth: '680px' }}>
-        {/* Header badge */}
-        <div style={{ textAlign: 'center', marginBottom: '40px', animation: 'fadeIn 0.5s ease' }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: '8px',
-            padding: '5px 20px',
-            background: 'rgba(255,215,0,0.08)',
-            border: '1px solid rgba(255,215,0,0.25)',
-            borderRadius: 'var(--radius-full)',
-            marginBottom: '20px',
-          }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--clr-gold)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              📅 Daily Challenge · {dailyChallenge?.date}
-            </span>
+    <main id="main-content" tabIndex={-1} className="screen">
+      <div className="container container-narrow">
+        {/* Header */}
+        <header className="text-center animate-fadeIn" style={{ marginBottom: '32px' }}>
+          <div className="badge badge-gold" style={{ padding: '5px 14px', marginBottom: '16px' }}>
+            <Icon name="calendar" size={13} />
+            <span>Daily Challenge · {dailyChallenge?.date}</span>
           </div>
-
-          <h1 style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(2rem, 5vw, 3rem)',
-            fontWeight: 900,
-            letterSpacing: '0.08em',
-            background: 'linear-gradient(135deg, #ffd700 0%, #a855f7 60%, #00e5ff 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            marginBottom: '12px',
-          }}>
-            Today's Challenge
-          </h1>
-          <p style={{ color: 'var(--clr-text-muted)', fontSize: '1rem', maxWidth: '460px', margin: '0 auto' }}>
-            One question. One chance. Shared by all players today — come back tomorrow for a new one.
+          <h1 style={{ marginBottom: '10px', color: 'var(--clr-gold)' }}>Today's Challenge</h1>
+          <p style={{ color: 'var(--clr-text-muted)', fontSize: '0.98rem', maxWidth: '460px', margin: '0 auto' }}>
+            One question. One chance. Shared by all players today — return tomorrow for a new puzzle.
           </p>
-        </div>
+        </header>
 
         {/* Streak + community stats */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px',
-          marginBottom: '28px', animation: 'fadeIn 0.5s ease 0.1s both',
-        }}>
+        <section className="grid-3" aria-label="Daily challenge statistics" style={{ marginBottom: '24px' }}>
           {[
-            { icon: '🔥', label: 'Your Streak', value: `${player?.streak ?? 0} days` },
-            { icon: '👥', label: 'Completed Today', value: (dailyChallenge?.completedBy ?? 0).toLocaleString() },
-            { icon: '📊', label: 'Avg Score', value: `${dailyChallenge?.avgScore ?? 0} pts` },
+            { icon: 'flame',    label: 'Your Streak',     value: `${player?.streak ?? 0} days` },
+            { icon: 'users',    label: 'Completed Today', value: (dailyChallenge?.completedBy ?? 0).toLocaleString() },
+            { icon: 'barChart', label: 'Avg Score',       value: `${dailyChallenge?.avgScore ?? 0} pts` },
           ].map((s, i) => (
-            <div key={i} className="card" style={{ textAlign: 'center', padding: '16px 12px' }}>
-              <div style={{ fontSize: '1.5rem', marginBottom: '4px' }}>{s.icon}</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', fontWeight: 700, color: 'var(--clr-gold)' }}>{s.value}</div>
-              <div style={{ fontSize: '0.68rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{s.label}</div>
+            <div key={i} className="card text-center" style={{ padding: '16px 12px' }}>
+              <div style={{ color: 'var(--clr-gold)', marginBottom: '6px', display: 'flex', justifyContent: 'center' }}>
+                <Icon name={s.icon} size={18} />
+              </div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.08rem', fontWeight: 700, color: 'var(--clr-gold)' }}>
+                {s.value}
+              </div>
+              <div style={{ fontSize: '0.68rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                {s.label}
+              </div>
             </div>
           ))}
-        </div>
+        </section>
 
         {/* Mystery question card */}
-        <div className="card" style={{
-          marginBottom: '28px',
-          background: 'linear-gradient(135deg, rgba(255,215,0,0.04), rgba(124,58,255,0.04))',
-          borderColor: 'rgba(255,215,0,0.2)',
-          boxShadow: '0 0 40px rgba(255,215,0,0.06)',
-          animation: 'fadeInScale 0.5s ease 0.2s both',
-        }}>
-          <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+        <section
+          className="card"
+          aria-label="Daily mystery question preview"
+          style={{ marginBottom: '24px', borderColor: 'rgba(229, 184, 66, 0.35)' }}
+        >
+          <div className="flex items-center justify-between flex-wrap gap-2" style={{ marginBottom: '12px' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>
               Mystery Question
-            </div>
-            {langId && (
-              <div style={{
-                fontSize: '0.72rem', fontWeight: 700, color: 'var(--clr-gold)',
-                background: 'rgba(255,215,0,0.08)',
-                border: '1px solid rgba(255,215,0,0.2)',
-                borderRadius: 'var(--radius-full)',
-                padding: '2px 10px',
-              }}>
-                {languageFlags[langId]} {languageNames[langId]}
+            </span>
+            {langMeta && (
+              <div className="flex items-center gap-2">
+                <LanguageBadge code={langMeta.code} color={langMeta.color} size="sm" />
+                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: langMeta.color }}>{langMeta.name}</span>
               </div>
             )}
           </div>
 
-          {/* Blurred/revealed question */}
-          <div style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 'clamp(1rem, 3vw, 1.4rem)',
-            fontWeight: 600,
-            color: 'var(--clr-accent)',
-            letterSpacing: '0.03em',
-            lineHeight: 1.6,
-            padding: '16px',
-            background: 'rgba(0,229,255,0.04)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid rgba(0,229,255,0.1)',
-            textAlign: 'center',
-            filter: 'blur(0px)',
-          }}>
+          <div
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: 'clamp(1rem, 3vw, 1.3rem)',
+              fontWeight: 600,
+              color: 'var(--clr-accent)',
+              lineHeight: 1.55,
+              padding: '16px',
+              background: 'var(--clr-bg-surface)',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--clr-border)',
+              textAlign: 'center',
+              overflowWrap: 'anywhere',
+            }}
+          >
             "{question?.translatedContent}"
           </div>
 
-          <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {question && (
-              <>
-                <span className="badge badge-primary" style={{ fontSize: '0.75rem' }}>
-                  {question.categoryIcon} {question.category}
-                </span>
-                <span className={`badge ${question.difficulty === 'EASY' ? 'badge-success' : question.difficulty === 'MEDIUM' ? 'badge-accent' : 'badge-danger'}`}>
-                  {question.difficulty}
-                </span>
-                <span style={{ fontSize: '0.72rem', color: 'var(--clr-text-muted)', alignSelf: 'center', marginLeft: 'auto' }}>
-                  ⏱️ {question.timeLimit}s to answer
-                </span>
-              </>
-            )}
-          </div>
-        </div>
+          {question && (
+            <div className="flex items-center flex-wrap gap-2" style={{ marginTop: '14px' }}>
+              <span className="badge badge-primary">
+                <Icon name={question.categoryIcon} size={12} />
+                <span>{question.category}</span>
+              </span>
+              <span className={`badge ${question.difficulty === 'EASY' ? 'badge-success' : question.difficulty === 'MEDIUM' ? 'badge-accent' : 'badge-danger'}`}>
+                {question.difficulty}
+              </span>
+              <span className="flex items-center gap-2" style={{ fontSize: '0.78rem', color: 'var(--clr-text-muted)', marginLeft: 'auto' }}>
+                <Icon name="clock" size={14} />
+                <span>{question.timeLimit}s limit</span>
+              </span>
+            </div>
+          )}
+        </section>
 
         {/* Rules */}
-        <div className="card" style={{
-          marginBottom: '32px',
-          background: 'rgba(124,58,255,0.04)',
-          borderColor: 'rgba(124,58,255,0.15)',
-          animation: 'fadeIn 0.5s ease 0.3s both',
-        }}>
-          <div style={{ fontSize: '0.78rem', color: 'var(--clr-primary-light)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>
-            ⚔️ Challenge Rules
+        <section className="card" style={{ marginBottom: '28px' }} aria-labelledby="heading-daily-rules">
+          <div className="flex items-center gap-2" style={{ marginBottom: '12px', color: 'var(--clr-primary-light)' }}>
+            <Icon name="swords" size={16} />
+            <h2 id="heading-daily-rules" style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--clr-primary-light)' }}>
+              Challenge Rules
+            </h2>
           </div>
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {[
-              '📖 Use Power-ups to decode the foreign-language question',
-              '🎯 Answer correctly for maximum points',
-              '⚡ Faster answers earn more score — time is ticking!',
-              '💡 Each Power-up used reduces your potential score',
-              '🏆 Score counts toward your daily streak bonus',
-            ].map((rule, i) => (
-              <li key={i} style={{ fontSize: '0.85rem', color: 'var(--clr-text-secondary)', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-                <span style={{ flexShrink: 0 }}>{rule}</span>
+          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {rules.map((rule, i) => (
+              <li key={i} className="flex items-center gap-3" style={{ fontSize: '0.88rem', color: 'var(--clr-text-secondary)' }}>
+                <Icon name={rule.icon} size={16} color="var(--clr-gold)" />
+                <span>{rule.text}</span>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
 
         {/* CTA */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', animation: 'fadeIn 0.5s ease 0.4s both' }}>
+        <div className="flex flex-col gap-3">
           <button
+            type="button"
             id="btn-start-daily"
             className="btn btn-gold btn-lg"
-            style={{ width: '100%', opacity: starting ? 0.7 : 1, transition: 'opacity 0.2s' }}
+            style={{ width: '100%' }}
             onClick={handleStart}
             disabled={starting}
           >
-            {starting ? '⚡ Loading...' : '🎯 Start Challenge'}
+            <Icon name={starting ? 'loader' : 'target'} size={18} className={starting ? 'animate-spin' : ''} />
+            <span>{starting ? 'Starting...' : dailyCompleted ? 'Replay Daily Challenge' : 'Start Challenge'}</span>
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('game-mode')}>
-            ← Back to Mode Selection
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('game-mode')}>
+            <Icon name="arrowLeft" size={15} />
+            <span>Back to Mode Selection</span>
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

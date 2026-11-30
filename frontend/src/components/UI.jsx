@@ -1,149 +1,257 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Icon, BabelMark } from './Icons';
+import { isWordDue } from '../utils/gameUtils';
 
-// ── Star Background ──────────────────────────────────────────────
-export function StarBackground() {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    let w = canvas.width = window.innerWidth;
-    let h = canvas.height = window.innerHeight;
-
-    const stars = Array.from({ length: 150 }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: Math.random() * 1.5 + 0.3,
-      a: Math.random(),
-      speed: Math.random() * 0.003 + 0.001,
-      phase: Math.random() * Math.PI * 2,
-    }));
-
-    let animId;
-    const draw = (t) => {
-      ctx.clearRect(0, 0, w, h);
-      stars.forEach(s => {
-        const alpha = 0.3 + 0.5 * Math.abs(Math.sin(t * s.speed + s.phase));
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(200, 200, 255, ${alpha})`;
-        ctx.fill();
-      });
-      animId = requestAnimationFrame(draw);
-    };
-    animId = requestAnimationFrame(draw);
-
-    const onResize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    };
-    window.addEventListener('resize', onResize);
-    return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', onResize); };
-  }, []);
-
+// ── Language Code Badge ──────────────────────────────────────────
+export function LanguageBadge({ code, color = 'var(--clr-accent)', size = 'md' }) {
+  const sizes = {
+    sm: { fontSize: '0.68rem', padding: '2px 6px', minWidth: '28px' },
+    md: { fontSize: '0.78rem', padding: '4px 9px', minWidth: '34px' },
+    lg: { fontSize: '0.95rem', padding: '6px 12px', minWidth: '42px' },
+  };
+  const s = sizes[size] || sizes.md;
   return (
-    <canvas
-      ref={canvasRef}
-      style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}
-    />
+    <span
+      className="lang-code-pill"
+      style={{
+        ...s,
+        color,
+        background: 'var(--clr-bg-surface)',
+        border: `1px solid ${color}`,
+      }}
+    >
+      {code}
+    </span>
   );
 }
 
-// ── Navbar ───────────────────────────────────────────────────────
-export function Navbar({ currentScreen, onNavigate, player }) {
-  const navItems = [
-    { id: 'home', icon: '🏠', label: 'Home' },
-    { id: 'game-mode', icon: '⚔️', label: 'Play' },
-    { id: 'notebook', icon: '📓', label: 'Notebook' },
-    { id: 'dashboard', icon: '📊', label: 'Progress' },
-    { id: 'leaderboard', icon: '🏆', label: 'Ranks' },
-  ];
-
+// ── Avatar Badge ─────────────────────────────────────────────────
+export function AvatarBadge({ icon = 'compass', size = 36, borderColor = 'var(--clr-border-bright)', color = 'var(--clr-gold)' }) {
   return (
-    <nav className="navbar">
-      <div className="navbar-logo" style={{ cursor: 'pointer' }} onClick={() => onNavigate('home')}>
-        BABEL
-      </div>
-      <div className="navbar-nav">
-        {navItems.map(item => (
-          <button
-            key={item.id}
-            id={`nav-${item.id}`}
-            className={`nav-item ${currentScreen === item.id ? 'active' : ''}`}
-            onClick={() => onNavigate(item.id)}
-          >
-            <span>{item.icon}</span>
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="flex items-center gap-4">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '1.4rem' }}>{player?.avatar || '👤'}</span>
-          <div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--clr-text-primary)' }}>{player?.username}</div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--clr-gold)' }}>Lv.{player?.level} {player?.rank}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2" style={{ padding: '4px 12px', background: 'rgba(255,215,0,0.1)', borderRadius: 'var(--radius-full)', border: '1px solid rgba(255,215,0,0.2)' }}>
-          <span style={{ fontSize: '0.9rem' }}>🔥</span>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--clr-gold)' }}>{player?.streak}</span>
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-// ── Score Badge ──────────────────────────────────────────────────
-export function ScoreBadge({ score }) {
-  return (
-    <div style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '6px',
-      padding: '6px 16px',
-      background: 'rgba(255,215,0,0.12)',
-      border: '1px solid rgba(255,215,0,0.25)',
-      borderRadius: 'var(--radius-full)',
-      fontFamily: 'var(--font-mono)',
-      fontSize: '1rem',
-      fontWeight: 700,
-      color: 'var(--clr-gold)',
-    }}>
-      ⭐ {score.toLocaleString()}
+    <div
+      style={{
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        background: 'var(--clr-bg-elevated)',
+        border: `1.5px solid ${borderColor}`,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color,
+        flexShrink: 0,
+      }}
+    >
+      <Icon name={icon} size={Math.round(size * 0.5)} />
     </div>
   );
 }
 
+// ── Navbar ───────────────────────────────────────────────────────
+export function Navbar({ currentScreen, onNavigate, player, onLogout }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef(null);
+
+  const navItems = [
+    { id: 'home',        icon: 'home',     label: 'Home' },
+    { id: 'game-mode',   icon: 'swords',   label: 'Play' },
+    { id: 'notebook',    icon: 'book',     label: 'Notebook' },
+    { id: 'dashboard',   icon: 'barChart', label: 'Progress' },
+    { id: 'leaderboard', icon: 'trophy',   label: 'Ranks' },
+  ];
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    const onPointerDown = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [menuOpen]);
+
+  const handleNav = (id) => {
+    setMenuOpen(false);
+    onNavigate(id);
+  };
+
+  return (
+    <header ref={headerRef}>
+      <nav className="navbar" aria-label="Primary navigation">
+        <button
+          type="button"
+          className="navbar-logo"
+          onClick={() => handleNav('home')}
+          aria-label="BABEL Home"
+        >
+          <BabelMark size={26} />
+          <span>BABEL</span>
+        </button>
+
+        <div className="navbar-nav">
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              id={`nav-${item.id}`}
+              className={`nav-item ${currentScreen === item.id ? 'active' : ''}`}
+              aria-current={currentScreen === item.id ? 'page' : undefined}
+              onClick={() => handleNav(item.id)}
+            >
+              <Icon name={item.icon} size={16} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="navbar-right">
+          <div className="flex items-center gap-2">
+            <AvatarBadge icon={player?.avatar || 'compass'} size={34} />
+            <div className="navbar-user-meta">
+              <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--clr-text-primary)', lineHeight: 1.2 }}>
+                {player?.username}
+              </div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--clr-gold)', lineHeight: 1.2 }}>
+                Lv.{player?.level} {player?.rank}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="flex items-center gap-2 navbar-streak"
+            title="Current daily streak"
+            style={{
+              padding: '4px 10px',
+              background: 'var(--clr-gold-muted)',
+              borderRadius: 'var(--radius-full)',
+              border: '1px solid rgba(229, 184, 66, 0.35)',
+            }}
+          >
+            <Icon name="flame" size={14} color="var(--clr-gold)" />
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--clr-gold)', fontFamily: 'var(--font-mono)' }}>
+              {player?.streak}
+            </span>
+          </div>
+
+          {onLogout && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm navbar-desktop-only"
+              onClick={onLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              style={{ padding: '6px 8px' }}
+            >
+              <Icon name="logOut" size={16} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="navbar-mobile-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMenuOpen(o => !o)}
+          >
+            <Icon name={menuOpen ? 'x' : 'menu'} size={20} />
+          </button>
+        </div>
+      </nav>
+
+      {menuOpen && (
+        <div id="mobile-nav-drawer" className="mobile-drawer" role="dialog" aria-label="Mobile navigation">
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-item ${currentScreen === item.id ? 'active' : ''}`}
+              aria-current={currentScreen === item.id ? 'page' : undefined}
+              onClick={() => handleNav(item.id)}
+              style={{ width: '100%', justifyContent: 'flex-start', padding: '10px 14px' }}
+            >
+              <Icon name={item.icon} size={18} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+          {onLogout && (
+            <>
+              <div className="divider" style={{ margin: '6px 0' }} />
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => { setMenuOpen(false); onLogout(); }}
+                style={{ width: '100%', justifyContent: 'flex-start', padding: '10px 14px', color: 'var(--clr-danger)' }}
+              >
+                <Icon name="logOut" size={18} />
+                <span>Sign Out ({player?.username})</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}
+
 // ── Progress Circle ──────────────────────────────────────────────
-export function ProgressCircle({ value, max, label, color = 'var(--clr-primary)', size = 80 }) {
-  const pct = Math.min(value / max, 1);
+export function ProgressCircle({ value, max, label, color = 'var(--clr-primary)', size = 64 }) {
+  const pct = max > 0 ? Math.min(value / max, 1) : 0;
   const r = (size - 8) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - pct);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-      <div style={{ position: 'relative', width: size, height: size }}>
-        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={8} />
+    <div
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}
+      role="img"
+      aria-label={`${label || 'Progress'}: ${Math.round(pct * 100)}%`}
+    >
+      <div style={{ position: 'relative', width: size, height: size }} aria-hidden="true">
+        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--clr-bg-elevated)" strokeWidth={6} />
           <circle
-            cx={size/2} cy={size/2} r={r}
-            fill="none" stroke={color} strokeWidth={8}
-            strokeDasharray={circ} strokeDashoffset={offset}
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={6}
+            strokeDasharray={circ}
+            strokeDashoffset={offset}
             strokeLinecap="round"
-            style={{ transition: 'stroke-dashoffset 0.8s ease' }}
+            style={{ transition: 'stroke-dashoffset 0.5s ease' }}
           />
         </svg>
-        <div style={{
-          position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: size < 70 ? '0.75rem' : '0.9rem', fontWeight: 700, color: 'var(--clr-text-primary)',
-        }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: size < 64 ? '0.7rem' : '0.82rem',
+            fontWeight: 700,
+            fontFamily: 'var(--font-mono)',
+            color: 'var(--clr-text-primary)',
+          }}
+        >
           {Math.round(pct * 100)}%
         </div>
       </div>
-      {label && <div style={{ fontSize: '0.7rem', color: 'var(--clr-text-muted)', textAlign: 'center' }}>{label}</div>}
+      {label && (
+        <div style={{ fontSize: '0.68rem', color: 'var(--clr-text-muted)', textAlign: 'center' }}>
+          {label}
+        </div>
+      )}
     </div>
   );
 }
@@ -155,113 +263,103 @@ export function LanguageCard({ language, onClick, compact = false }) {
     : 0;
 
   return (
-    <div
+    <button
+      type="button"
       id={`lang-card-${language.id}`}
-      className="card card-glow"
+      className="card-interactive"
+      disabled={!language.unlocked}
       onClick={() => language.unlocked && onClick && onClick(language)}
       style={{
-        cursor: language.unlocked ? 'pointer' : 'default',
-        opacity: language.unlocked ? 1 : 0.5,
+        borderLeftWidth: '3px',
+        borderLeftColor: language.unlocked ? language.color : 'var(--clr-border)',
         position: 'relative',
-        overflow: 'hidden',
-        transition: 'all 0.25s ease',
-        borderColor: language.unlocked ? language.color : 'var(--clr-border)',
       }}
     >
-      {/* Glow top bar */}
-      <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0, height: 3,
-        background: `linear-gradient(90deg, transparent, ${language.color}, transparent)`,
-        opacity: language.unlocked ? 0.8 : 0.3,
-      }} />
-
-      {!language.unlocked && (
-        <div style={{
-          position: 'absolute', top: 12, right: 12,
-          fontSize: '1.2rem', opacity: 0.6,
-        }}>🔒</div>
-      )}
-
-      <div className="flex items-center gap-4" style={{ marginBottom: compact ? 0 : '16px' }}>
-        <div style={{ fontSize: compact ? '2rem' : '2.8rem', lineHeight: 1 }}>{language.flag}</div>
-        <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: compact ? '1rem' : '1.2rem' }}>
+      <div className="flex items-center gap-3" style={{ marginBottom: compact ? 0 : '14px' }}>
+        <LanguageBadge code={language.flag} color={language.color} size={compact ? 'md' : 'lg'} />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: compact ? '1rem' : '1.15rem', color: 'var(--clr-text-primary)' }}>
             {language.name}
           </div>
           <div style={{ fontSize: '0.8rem', color: 'var(--clr-text-muted)' }}>
             {language.nativeName} · {language.family}
           </div>
         </div>
-        {language.unlocked && (
-          <div style={{ marginLeft: 'auto' }}>
-            <div style={{
-              padding: '2px 10px',
-              background: `${language.color}22`,
-              border: `1px solid ${language.color}44`,
-              borderRadius: 'var(--radius-full)',
-              fontSize: '0.75rem',
-              fontWeight: 700,
+        {language.unlocked ? (
+          <span
+            className="badge"
+            style={{
+              background: 'var(--clr-bg-surface)',
+              border: `1px solid ${language.color}`,
               color: language.color,
-            }}>Lv.{language.expeditionLevel}</div>
-          </div>
+            }}
+          >
+            Lv.{language.expeditionLevel}
+          </span>
+        ) : (
+          <span className="badge badge-neutral">
+            <Icon name="lock" size={12} /> Locked
+          </span>
         )}
       </div>
 
       {!compact && language.unlocked && (
         <>
-          <div className="progress-bar" style={{ marginBottom: '8px' }}>
-            <div className="progress-fill" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${language.color}88, ${language.color})` }} />
+          <div className="progress-bar" style={{ marginBottom: '10px' }}>
+            <div className="progress-fill" style={{ width: `${pct}%`, background: language.color }} />
           </div>
-          <div className="flex justify-between" style={{ fontSize: '0.75rem', color: 'var(--clr-text-muted)' }}>
-            <span>📚 {language.wordsDiscovered} words</span>
-            <span>✅ {language.questionsCompleted} questions</span>
-            <span style={{ color: language.color }}>{pct}% mastery</span>
+          <div className="flex justify-between flex-wrap gap-2" style={{ fontSize: '0.75rem', color: 'var(--clr-text-muted)' }}>
+            <span className="flex items-center gap-2">
+              <Icon name="book" size={13} /> {language.wordsDiscovered} words
+            </span>
+            <span className="flex items-center gap-2">
+              <Icon name="checkCircle" size={13} /> {language.questionsCompleted} questions
+            </span>
+            <span style={{ color: language.color, fontWeight: 600 }}>{pct}% mastery</span>
           </div>
         </>
       )}
-    </div>
+    </button>
   );
 }
 
 // ── Power-up Button ──────────────────────────────────────────────
 export function PowerUpButton({ powerup, onClick, used, disabled }) {
+  const penalty = Math.abs(powerup.scoreImpact);
   return (
     <button
+      type="button"
       id={`powerup-${powerup.id}`}
-      className={`powerup-btn ${powerup.color}`}
+      className={`powerup-btn ${powerup.color} ${used ? 'is-used' : ''}`}
       onClick={() => !disabled && !used && onClick && onClick(powerup)}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '4px',
-        padding: '10px 8px',
-        background: used
-          ? 'rgba(255,255,255,0.03)'
-          : `rgba(var(--pu-rgb, 124,58,255), 0.08)`,
-        border: `1px solid ${used ? 'rgba(255,255,255,0.08)' : 'var(--pu-color)'}`,
-        borderRadius: 'var(--radius-md)',
-        cursor: disabled || used ? 'not-allowed' : 'pointer',
-        opacity: used ? 0.4 : disabled ? 0.6 : 1,
-        transition: 'all 0.2s ease',
-        minWidth: '72px',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
+      disabled={disabled || used}
+      title={`${powerup.name}: ${powerup.description} (-${penalty} pts)`}
+      aria-label={`${powerup.name} hint (${used ? 'already used' : `costs ${penalty} points`})`}
     >
-      <span style={{ fontSize: '1.4rem' }}>{used ? '✓' : powerup.icon}</span>
-      <span style={{
-        fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.03em',
-        color: used ? 'var(--clr-text-muted)' : 'var(--clr-text-secondary)',
-        textTransform: 'uppercase',
-      }}>
+      <Icon
+        name={used ? 'check' : powerup.icon}
+        size={18}
+        color={used ? 'var(--clr-text-muted)' : 'var(--pu-color)'}
+      />
+      <span
+        style={{
+          fontSize: '0.68rem',
+          fontWeight: 700,
+          letterSpacing: '0.03em',
+          color: used ? 'var(--clr-text-muted)' : 'var(--clr-text-primary)',
+          textTransform: 'uppercase',
+        }}
+      >
         {powerup.name}
       </span>
-      <span style={{
-        fontSize: '0.6rem', color: used ? 'var(--clr-text-muted)' : 'var(--clr-text-muted)',
-        fontFamily: 'var(--font-mono)',
-      }}>
-        {used ? 'used' : `-${powerup.scoreImpact * -1}`}
+      <span
+        style={{
+          fontSize: '0.65rem',
+          color: 'var(--clr-text-muted)',
+          fontFamily: 'var(--font-mono)',
+        }}
+      >
+        {used ? 'Used' : `-${penalty}`}
       </span>
     </button>
   );
@@ -269,31 +367,47 @@ export function PowerUpButton({ powerup, onClick, used, disabled }) {
 
 // ── Timer Circle ─────────────────────────────────────────────────
 export function TimerCircle({ timeLeft, totalTime }) {
-  const pct = timeLeft / totalTime;
+  const pct = totalTime > 0 ? timeLeft / totalTime : 0;
   const color = pct > 0.5 ? 'var(--clr-success)' : pct > 0.25 ? 'var(--clr-warning)' : 'var(--clr-danger)';
-  const size = 72;
-  const r = 28;
+  const size = 64;
+  const r = 25;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - pct);
 
   return (
-    <div style={{ position: 'relative', width: size, height: size }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={6} />
+    <div
+      style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}
+      role="timer"
+      aria-label={`${timeLeft} seconds remaining`}
+    >
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--clr-bg-elevated)" strokeWidth={5} />
         <circle
-          cx={size/2} cy={size/2} r={r}
-          fill="none" stroke={color} strokeWidth={6}
-          strokeDasharray={circ} strokeDashoffset={offset}
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={5}
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
           strokeLinecap="round"
-          style={{ transition: 'all 1s linear' }}
+          style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.3s ease' }}
         />
       </svg>
-      <div style={{
-        position: 'absolute', inset: 0,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: 'var(--font-mono)', fontWeight: 700,
-        fontSize: '1.1rem', color,
-      }}>
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontFamily: 'var(--font-mono)',
+          fontWeight: 700,
+          fontSize: '1rem',
+          color,
+        }}
+      >
         {timeLeft}
       </div>
     </div>
@@ -301,46 +415,64 @@ export function TimerCircle({ timeLeft, totalTime }) {
 }
 
 // ── Answer Button ────────────────────────────────────────────────
-export function AnswerButton({ answer, onClick, state, index }) {
+export function AnswerButton({ answer, onClick, state, index, disabled = false }) {
   const letters = ['A', 'B', 'C', 'D'];
   const stateStyles = {
-    correct: { background: 'rgba(16,217,120,0.15)', borderColor: 'var(--clr-success)', color: 'var(--clr-success)' },
-    wrong:   { background: 'rgba(255,77,109,0.15)',  borderColor: 'var(--clr-danger)',   color: 'var(--clr-danger)' },
-    default: { background: 'rgba(255,255,255,0.03)', borderColor: 'var(--clr-border)',   color: 'var(--clr-text-primary)' },
+    correct: { background: 'var(--clr-success-muted)', borderColor: 'var(--clr-success)', color: 'var(--clr-success)' },
+    wrong:   { background: 'var(--clr-danger-muted)',  borderColor: 'var(--clr-danger)',  color: 'var(--clr-danger)' },
+    default: { background: 'var(--clr-bg-surface)',    borderColor: 'var(--clr-border)',  color: 'var(--clr-text-primary)' },
   };
   const s = stateStyles[state] || stateStyles.default;
 
   return (
     <button
+      type="button"
       id={`answer-${answer.id}`}
-      onClick={() => onClick && onClick(answer)}
+      onClick={() => !state && !disabled && onClick && onClick(answer)}
+      disabled={Boolean(state) || disabled}
       style={{
         width: '100%',
-        padding: '14px 20px',
+        minHeight: '52px',
+        padding: '12px 16px',
         display: 'flex',
         alignItems: 'center',
-        gap: '16px',
+        gap: '14px',
         background: s.background,
         border: `1px solid ${s.borderColor}`,
         borderRadius: 'var(--radius-md)',
-        cursor: state ? 'default' : 'pointer',
-        transition: 'all 0.2s ease',
+        cursor: state || disabled ? 'default' : 'pointer',
+        opacity: disabled && !state ? 0.6 : 1,
+        transition: 'border-color var(--transition-fast), background-color var(--transition-fast)',
         textAlign: 'left',
+        color: s.color,
       }}
-      onMouseEnter={e => { if (!state) e.currentTarget.style.borderColor = 'var(--clr-primary)'; }}
-      onMouseLeave={e => { if (!state) e.currentTarget.style.borderColor = 'var(--clr-border)'; }}
     >
-      <div style={{
-        width: 32, height: 32, borderRadius: '50%',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: state ? 'transparent' : 'rgba(124,58,255,0.15)',
-        border: `1px solid ${s.borderColor}`,
-        fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.85rem',
-        color: s.color, flexShrink: 0,
-      }}>
-        {state === 'correct' ? '✓' : state === 'wrong' ? '✗' : letters[index]}
+      <div
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: state ? 'transparent' : 'var(--clr-bg-elevated)',
+          border: `1px solid ${s.borderColor}`,
+          fontFamily: 'var(--font-mono)',
+          fontWeight: 700,
+          fontSize: '0.82rem',
+          color: s.color,
+          flexShrink: 0,
+        }}
+      >
+        {state === 'correct' ? (
+          <Icon name="check" size={15} />
+        ) : state === 'wrong' ? (
+          <Icon name="x" size={15} />
+        ) : (
+          letters[index]
+        )}
       </div>
-      <span style={{ fontSize: '1rem', color: s.color, fontWeight: state ? 600 : 400 }}>
+      <span style={{ fontSize: '0.96rem', color: s.color, fontWeight: state ? 600 : 400 }}>
         {answer.content}
       </span>
     </button>
@@ -349,60 +481,94 @@ export function AnswerButton({ answer, onClick, state, index }) {
 
 // ── Toast ────────────────────────────────────────────────────────
 export function Toast({ message, type = 'info', onDismiss }) {
+  // Keep the latest callback in a ref so a parent re-render (e.g. the game
+  // clock ticking every second) cannot restart the dismiss timer.
+  const dismissRef = useRef(onDismiss);
   useEffect(() => {
-    const timer = setTimeout(onDismiss, 3000);
-    return () => clearTimeout(timer);
+    dismissRef.current = onDismiss;
   }, [onDismiss]);
 
-  const icons = { success: '✅', error: '❌', info: '💬' };
+  useEffect(() => {
+    const timer = setTimeout(() => dismissRef.current(), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const iconName = type === 'success' ? 'checkCircle' : type === 'error' ? 'xCircle' : 'info';
 
   return (
-    <div className={`toast toast-${type}`}>
-      <span>{icons[type]}</span>
-      <span>{message}</span>
+    <div className={`toast toast-${type}`} role="status" aria-live="polite">
+      <Icon name={iconName} size={17} />
+      <span style={{ flex: 1 }}>{message}</span>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss notification"
+        style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 2, display: 'inline-flex' }}
+      >
+        <Icon name="x" size={14} />
+      </button>
     </div>
   );
 }
 
 // ── Vocabulary Row ───────────────────────────────────────────────
-export function VocabRow({ word }) {
-  const dueToday = new Date(word.nextReview) <= new Date();
+export function VocabRow({ word, todayISO }) {
+  const dueToday = isWordDue(word.nextReview, todayISO);
   const memPct = Math.round(word.memoryScore * 100);
   const memColor = memPct >= 70 ? 'var(--clr-success)' : memPct >= 40 ? 'var(--clr-warning)' : 'var(--clr-danger)';
 
   return (
-    <div className="card" style={{ padding: '12px 20px', marginBottom: '8px' }}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <span style={{ fontSize: '1.4rem' }}>{word.flag}</span>
-          <div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: '1rem', color: 'var(--clr-accent)' }}>
-              {word.word}
+    <div className="card" style={{ padding: '14px 18px', marginBottom: '8px' }}>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-3" style={{ minWidth: 0, flex: '1 1 240px' }}>
+          <LanguageBadge code={word.flag} color="var(--clr-accent)" size="sm" />
+          <div style={{ minWidth: 0 }}>
+            <div className="flex items-center flex-wrap gap-2">
+              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '1rem', color: 'var(--clr-accent)' }}>
+                {word.word}
+              </span>
+              <span style={{ color: 'var(--clr-text-secondary)', fontSize: '0.9rem' }}>
+                — <em>{word.meaning}</em>
+              </span>
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--clr-text-muted)' }}>
-              {word.lemma !== word.word && `↩ ${word.lemma} · `}{word.pos}
+              {word.lemma !== word.word ? `Base: ${word.lemma} · ` : ''}{word.pos} · {word.languageName}
             </div>
           </div>
-          <div style={{ color: 'var(--clr-text-secondary)', fontSize: '0.9rem' }}>→ <em>{word.meaning}</em></div>
         </div>
-        <div className="flex items-center gap-6">
+
+        <div className="flex items-center gap-4">
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '0.65rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Memory</div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', fontWeight: 700, color: memColor }}>{memPct}%</div>
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '0.65rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Seen</div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', fontWeight: 700 }}>{word.encounters}×</div>
-          </div>
-          {dueToday && (
-            <div className="badge badge-primary" style={{ animation: 'pulse 2s ease-in-out infinite' }}>
-              Review Due
+            <div style={{ fontSize: '0.65rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Memory
             </div>
-          )}
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem', fontWeight: 700, color: memColor }}>
+              {memPct}%
+            </div>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '0.65rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Seen
+            </div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem', fontWeight: 700 }}>
+              {word.encounters}×
+            </div>
+          </div>
+          {dueToday && <span className="badge badge-primary">Review Due</span>}
         </div>
       </div>
+
       {word.example && (
-        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--clr-border)', fontSize: '0.8rem', color: 'var(--clr-text-muted)', fontStyle: 'italic' }}>
+        <div
+          style={{
+            marginTop: '10px',
+            paddingTop: '8px',
+            borderTop: '1px solid var(--clr-border)',
+            fontSize: '0.8rem',
+            color: 'var(--clr-text-muted)',
+            fontStyle: 'italic',
+          }}
+        >
           "{word.example}"
         </div>
       )}
@@ -410,15 +576,152 @@ export function VocabRow({ word }) {
   );
 }
 
-// ── Achievement Toast (Sprint 6) ──────────────────────────────────────────
-export function AchievementToast({ achievement, onDismiss }) {
+// ── Shared Session Grade Header ──────────────────────────────────
+export function SessionGradeHeader({ grade, title, subtitle, color }) {
+  return (
+    <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+      <div
+        style={{
+          width: 96,
+          height: 96,
+          borderRadius: '50%',
+          background: 'var(--clr-bg-card)',
+          border: `3px solid ${color}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          margin: '0 auto 14px',
+        }}
+      >
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: '2.8rem', fontWeight: 900, color }}>
+          {grade}
+        </span>
+      </div>
+      <h1 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2rem)', marginBottom: '6px' }}>{title}</h1>
+      <p style={{ color: 'var(--clr-text-muted)', fontSize: '0.95rem' }}>{subtitle}</p>
+    </div>
+  );
+}
+
+// ── Shared Empty State ───────────────────────────────────────────
+export function EmptyState({ icon = 'inbox', title, description, actionLabel, onAction }) {
+  return (
+    <div className="card text-center" style={{ padding: '48px 24px' }}>
+      <div style={{ display: 'inline-flex', padding: '14px', borderRadius: '50%', background: 'var(--clr-bg-surface)', border: '1px solid var(--clr-border)', color: 'var(--clr-text-muted)', marginBottom: '16px' }}>
+        <Icon name={icon} size={28} />
+      </div>
+      <h3 style={{ marginBottom: '6px' }}>{title}</h3>
+      <p style={{ color: 'var(--clr-text-muted)', fontSize: '0.9rem', maxWidth: '380px', margin: '0 auto 20px' }}>
+        {description}
+      </p>
+      {actionLabel && onAction && (
+        <button type="button" className="btn btn-outline btn-sm" onClick={onAction}>
+          {actionLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ── Shared Modal ─────────────────────────────────────────────────
+export function Modal({ isOpen, onClose, title, titleId, children }) {
+  const closeRef = useRef(null);
+  const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
   useEffect(() => {
-    const timer = setTimeout(onDismiss, 5000);
-    return () => clearTimeout(timer);
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement;
+    const dialog = dialogRef.current;
+    closeRef.current?.focus();
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialog) return;
+
+      const focusable = Array.from(
+        dialog.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+    };
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal" ref={dialogRef}>
+        <div className="flex items-center justify-between" style={{ marginBottom: '20px' }}>
+          <h3 id={titleId} style={{ fontSize: '1.2rem', margin: 0 }}>{title}</h3>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="btn btn-ghost btn-sm"
+            style={{ padding: '6px' }}
+          >
+            <Icon name="x" size={18} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ── Achievement Toast ────────────────────────────────────────────
+export function AchievementToast({ achievement, onDismiss }) {
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => {
+    dismissRef.current = onDismiss;
   }, [onDismiss]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => dismissRef.current(), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+
   const rarityColors = {
-    Common:    'var(--clr-text-muted)',
+    Common:    'var(--clr-text-secondary)',
     Uncommon:  'var(--clr-success)',
     Rare:      'var(--clr-accent)',
     Epic:      'var(--clr-primary-light)',
@@ -427,53 +730,75 @@ export function AchievementToast({ achievement, onDismiss }) {
   const color = rarityColors[achievement.rarity] || 'var(--clr-gold)';
 
   return (
-    <div
+    <button
+      type="button"
       className="achievement-toast"
       style={{ '--ach-color': color }}
       onClick={onDismiss}
-      title="Click to dismiss"
+      aria-label={`Achievement unlocked: ${achievement.name}. Click to dismiss.`}
     >
-      <div className="achievement-toast-shine" />
-      <div className="achievement-toast-icon">{achievement.icon}</div>
-      <div className="achievement-toast-body">
-        <div className="achievement-toast-label">🏅 Achievement Unlocked!</div>
-        <div className="achievement-toast-name" style={{ color }}>{achievement.name}</div>
-        <div className="achievement-toast-desc">{achievement.description}</div>
-        <div className="achievement-toast-xp" style={{ color }}>+{achievement.xpReward} XP bonus</div>
+      <div
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 'var(--radius-md)',
+          background: 'var(--clr-bg-elevated)',
+          border: `1px solid ${color}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color,
+          flexShrink: 0,
+        }}
+      >
+        <Icon name={achievement.icon} size={22} />
       </div>
-    </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--clr-text-muted)', fontWeight: 700, marginBottom: '2px' }}>
+          Achievement Unlocked
+        </div>
+        <div style={{ fontSize: '0.96rem', fontWeight: 700, color }}>{achievement.name}</div>
+        <div style={{ fontSize: '0.78rem', color: 'var(--clr-text-secondary)', lineHeight: 1.35 }}>
+          {achievement.description}
+        </div>
+        <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color, marginTop: '4px' }}>
+          +{achievement.xpReward} XP bonus
+        </div>
+      </div>
+    </button>
   );
 }
 
-// ── Achievement Toast Overlay ─────────────────────────────────────────────
+// ── Achievement Toast Overlay ────────────────────────────────────
 export function AchievementToastOverlay({ queue, onDismiss }) {
   if (!queue || queue.length === 0) return null;
+
+  // Show a single badge at a time. Stacking every unlock covered most of a
+  // phone screen the moment a session ended.
+  const achievement = queue[0];
   return (
-    <div style={{
-      position: 'fixed',
-      bottom: '28px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      zIndex: 9999,
-      display: 'flex',
-      flexDirection: 'column-reverse',
-      gap: '10px',
-      alignItems: 'center',
-      pointerEvents: 'none',
-    }}>
-      {queue.map((ach, i) => (
-        <div
-          key={ach.id}
-          style={{
-            pointerEvents: 'auto',
-            opacity: i === 0 ? 1 : Math.max(0.5, 1 - i * 0.25),
-            transform: `scale(${1 - i * 0.05}) translateY(${i * -4}px)`,
-            transition: 'all 0.3s ease',
-          }}
-        >
-          <AchievementToast achievement={ach} onDismiss={() => onDismiss(ach.id)} />
-        </div>
-      ))}
+    <div className="achievement-overlay" aria-live="polite">
+      <div style={{ pointerEvents: 'auto', width: '100%' }}>
+        <AchievementToast
+          key={achievement.id}
+          achievement={achievement}
+          onDismiss={() => onDismiss(achievement.id)}
+        />
+        {queue.length > 1 && (
+          <div
+            style={{
+              marginTop: 6,
+              textAlign: 'center',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              letterSpacing: '0.06em',
+              color: 'var(--clr-text-muted)',
+            }}
+          >
+            {queue.length - 1} more badge{queue.length - 1 === 1 ? '' : 's'} unlocked
+          </div>
+        )}
+      </div>
     </div>
   );
 }

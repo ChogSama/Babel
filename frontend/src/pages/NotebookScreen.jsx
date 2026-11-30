@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { VocabRow, StarBackground } from '../components/UI';
+import { useMemo, useState } from 'react';
+import { VocabRow, LanguageBadge, EmptyState } from '../components/UI';
+import { Icon } from '../components/Icons';
+import { getTodayISO, isWordDue } from '../utils/gameUtils';
 
 export function NotebookScreen({ vocabulary, languages, onNavigate }) {
   const [filterLang, setFilterLang] = useState('all');
@@ -7,214 +9,257 @@ export function NotebookScreen({ vocabulary, languages, onNavigate }) {
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('recent');
 
-  const dueToday = vocabulary.filter(w => new Date(w.nextReview) <= new Date());
+  const todayISO = getTodayISO();
+  const dueToday = useMemo(
+    () => vocabulary.filter(w => isWordDue(w.nextReview, todayISO)),
+    [vocabulary, todayISO]
+  );
 
-  const filtered = vocabulary
-    .filter(w => filterLang === 'all' || w.languageId === filterLang)
-    .filter(w => filterPOS === 'all' || w.pos === filterPOS)
-    .filter(w => !search || w.word.includes(search) || w.meaning.includes(search))
-    .sort((a, b) => {
-      if (sortBy === 'memory') return a.memoryScore - b.memoryScore;
-      if (sortBy === 'alpha') return a.word.localeCompare(b.word);
-      return b.id.localeCompare(a.id);
-    });
+  const normalizedQuery = search.trim().toLowerCase();
 
-  const posTypes = ['all', ...new Set(vocabulary.map(w => w.pos))];
-  const langOptions = [{ id: 'all', name: 'All Languages', flag: '🌐' }, ...languages.filter(l => l.unlocked)];
+  const filtered = useMemo(() => {
+    return vocabulary
+      .filter(w => filterLang === 'all' || w.languageId === filterLang)
+      .filter(w => filterPOS === 'all' || w.pos === filterPOS)
+      .filter(w => {
+        if (!normalizedQuery) return true;
+        return (
+          w.word.toLowerCase().includes(normalizedQuery) ||
+          w.lemma.toLowerCase().includes(normalizedQuery) ||
+          w.meaning.toLowerCase().includes(normalizedQuery) ||
+          w.languageName.toLowerCase().includes(normalizedQuery)
+        );
+      })
+      .sort((a, b) => {
+        if (sortBy === 'memory') return a.memoryScore - b.memoryScore;
+        if (sortBy === 'alpha') return a.word.localeCompare(b.word);
+        return b.id.localeCompare(a.id, undefined, { numeric: true });
+      });
+  }, [vocabulary, filterLang, filterPOS, normalizedQuery, sortBy]);
+
+  const posTypes = useMemo(() => ['all', ...new Set(vocabulary.map(w => w.pos))], [vocabulary]);
+  const langOptions = useMemo(
+    () => [{ id: 'all', name: 'All', flag: 'ALL', color: 'var(--clr-primary-light)' }, ...languages.filter(l => l.unlocked)],
+    [languages]
+  );
+
+  const hasFilters = filterLang !== 'all' || filterPOS !== 'all' || Boolean(search);
+  const resetFilters = () => {
+    setFilterLang('all');
+    setFilterPOS('all');
+    setSearch('');
+  };
+
+  const stats = [
+    { label: 'Total Words',     value: vocabulary.length, icon: 'book',      color: 'var(--clr-primary-light)' },
+    { label: 'Mastered (≥80%)', value: vocabulary.filter(w => w.memoryScore >= 0.8).length, icon: 'star', color: 'var(--clr-gold)' },
+    { label: 'Learning',        value: vocabulary.filter(w => w.memoryScore >= 0.4 && w.memoryScore < 0.8).length, icon: 'rotateCcw', color: 'var(--clr-accent)' },
+    { label: 'Need Review',     value: dueToday.length, icon: 'clock',     color: 'var(--clr-danger)' },
+  ];
 
   return (
-    <div className="screen" style={{ padding: '100px 0 60px' }}>
-      <StarBackground />
-      <div className="bg-animated" />
-      <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+    <main id="main-content" tabIndex={-1} className="screen">
+      <div className="container">
         {/* Header */}
-        <div style={{ marginBottom: '32px', animation: 'fadeIn 0.5s ease' }}>
-          <div className="flex items-center justify-between" style={{ marginBottom: '8px' }}>
+        <header style={{ marginBottom: '28px' }} className="animate-fadeIn">
+          <div className="flex items-center justify-between flex-wrap gap-3" style={{ marginBottom: '6px' }}>
             <h1>Language Notebook</h1>
             {dueToday.length > 0 && (
-              <div className="badge badge-primary" style={{ padding: '6px 16px', fontSize: '0.85rem', animation: 'pulse 2s ease-in-out infinite' }}>
-                📚 {dueToday.length} words due for review
-              </div>
+              <span className="badge badge-primary" style={{ padding: '6px 12px' }}>
+                <Icon name="clock" size={13} />
+                <span>{dueToday.length} words due for review</span>
+              </span>
             )}
           </div>
           <p style={{ color: 'var(--clr-text-muted)' }}>
             {vocabulary.length} words discovered across {languages.filter(l => l.unlocked).length} languages
           </p>
-        </div>
+        </header>
 
         {/* Stats Row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px', animation: 'fadeIn 0.5s ease 0.1s both' }}>
-          {[
-            { label: 'Total Words', value: vocabulary.length, icon: '📚', color: 'var(--clr-primary-light)' },
-            { label: 'Mastered (≥80%)', value: vocabulary.filter(w => w.memoryScore >= 0.8).length, icon: '⭐', color: 'var(--clr-gold)' },
-            { label: 'Learning', value: vocabulary.filter(w => w.memoryScore >= 0.4 && w.memoryScore < 0.8).length, icon: '🔄', color: 'var(--clr-accent)' },
-            { label: 'Need Review', value: dueToday.length, icon: '⏰', color: 'var(--clr-danger)' },
-          ].map((stat, i) => (
-            <div key={i} className="card" style={{ textAlign: 'center', padding: '20px 16px' }}>
-              <div style={{ fontSize: '1.6rem', marginBottom: '8px' }}>{stat.icon}</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.5rem', fontWeight: 700, color: stat.color }}>{stat.value}</div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{stat.label}</div>
+        <section className="grid-4" style={{ marginBottom: '24px' }} aria-label="Vocabulary summary">
+          {stats.map((stat, i) => (
+            <div key={i} className="card text-center" style={{ padding: '18px 12px' }}>
+              <div style={{ color: stat.color, marginBottom: '6px', display: 'flex', justifyContent: 'center' }}>
+                <Icon name={stat.icon} size={20} />
+              </div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.35rem', fontWeight: 700, color: stat.color }}>
+                {stat.value}
+              </div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--clr-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                {stat.label}
+              </div>
             </div>
           ))}
-        </div>
+        </section>
 
         {/* Due Today Banner */}
         {dueToday.length > 0 && (
-          <div className="card" style={{
-            marginBottom: '24px',
-            background: 'rgba(124,58,255,0.05)',
-            borderColor: 'rgba(124,58,255,0.3)',
-            animation: 'fadeIn 0.5s ease 0.2s both',
-          }}>
-            <div className="flex items-center justify-between">
+          <section
+            className="card"
+            style={{ marginBottom: '20px', borderColor: 'rgba(59, 111, 245, 0.4)' }}
+            aria-label="Spaced repetition review callout"
+          >
+            <div className="flex items-center justify-between stack-mobile gap-4">
               <div>
-                <h3 style={{ fontSize: '1rem', marginBottom: '4px' }}>⏰ Spaced Repetition Review</h3>
-                <p style={{ fontSize: '0.85rem', color: 'var(--clr-text-muted)' }}>
-                  {dueToday.length} vocabulary words are scheduled for review today
+                <h2 style={{ fontSize: '1rem', marginBottom: '4px' }}>Spaced Repetition Review</h2>
+                <p style={{ fontSize: '0.86rem', color: 'var(--clr-text-muted)' }}>
+                  {dueToday.length} vocabulary {dueToday.length === 1 ? 'word is' : 'words are'} scheduled for review today.
                 </p>
               </div>
               <button
+                type="button"
                 id="btn-start-review"
                 className="btn btn-primary"
                 onClick={() => onNavigate('review')}
               >
-                Start Review
+                <Icon name="play" size={15} />
+                <span>Start Review</span>
               </button>
             </div>
-          </div>
+          </section>
         )}
 
         {/* Filters */}
-        <div className="card-glass" style={{ marginBottom: '24px', padding: '20px 24px', animation: 'fadeIn 0.5s ease 0.3s both' }}>
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-            {/* Search */}
-            <input
-              id="notebook-search"
-              className="input"
-              placeholder="🔍 Search words..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              style={{ maxWidth: '220px' }}
-            />
-
-            {/* Language Filter */}
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {langOptions.map(l => (
-                <button
-                  key={l.id}
-                  id={`filter-lang-${l.id}`}
-                  onClick={() => setFilterLang(l.id)}
-                  style={{
-                    padding: '5px 12px',
-                    border: `1px solid ${filterLang === l.id ? 'var(--clr-primary)' : 'var(--clr-border)'}`,
-                    borderRadius: 'var(--radius-full)',
-                    background: filterLang === l.id ? 'rgba(124,58,255,0.15)' : 'transparent',
-                    color: filterLang === l.id ? 'var(--clr-primary-light)' : 'var(--clr-text-muted)',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  {l.flag} {l.name}
-                </button>
-              ))}
+        <section className="card" style={{ marginBottom: '20px', padding: '18px 20px' }} aria-label="Vocabulary filters">
+          <div className="flex flex-wrap gap-3 items-center" style={{ marginBottom: '12px' }}>
+            <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
+              <label htmlFor="notebook-search" className="sr-only">Search vocabulary</label>
+              <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--clr-text-muted)', display: 'inline-flex', pointerEvents: 'none' }}>
+                <Icon name="search" size={16} />
+              </span>
+              <input
+                id="notebook-search"
+                className="input"
+                placeholder="Search words, lemmas, or meanings..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                style={{ paddingLeft: '36px' }}
+              />
             </div>
 
-            {/* POS Filter */}
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginLeft: '4px' }}>
-              {posTypes.map(pos => (
-                <button
-                  key={pos}
-                  id={`filter-pos-${pos}`}
-                  onClick={() => setFilterPOS(pos)}
-                  style={{
-                    padding: '4px 10px',
-                    border: `1px solid ${filterPOS === pos ? 'var(--clr-accent)' : 'var(--clr-border)'}`,
-                    borderRadius: 'var(--radius-full)',
-                    background: filterPOS === pos ? 'rgba(0,229,255,0.1)' : 'transparent',
-                    color: filterPOS === pos ? 'var(--clr-accent)' : 'var(--clr-text-muted)',
-                    fontSize: '0.72rem',
-                    fontWeight: filterPOS === pos ? 700 : 400,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    textTransform: pos === 'all' ? 'capitalize' : 'none',
-                  }}
-                >
-                  {pos === 'all' ? '✦ All POS' : pos}
-                </button>
-              ))}
+            <div style={{ flex: '0 0 auto' }}>
+              <label htmlFor="notebook-sort" className="sr-only">Sort vocabulary</label>
+              <select
+                id="notebook-sort"
+                className="select"
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value)}
+                style={{ width: 'auto', minWidth: '150px' }}
+              >
+                <option value="recent">Most Recent</option>
+                <option value="memory">Needs Review</option>
+                <option value="alpha">Alphabetical</option>
+              </select>
             </div>
-
-            {/* Sort */}
-            <select
-              id="notebook-sort"
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value)}
-              style={{
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid var(--clr-border)',
-                borderRadius: 'var(--radius-sm)',
-                color: 'var(--clr-text-secondary)',
-                padding: '6px 12px',
-                fontSize: '0.8rem',
-                marginLeft: 'auto',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="recent">Most Recent</option>
-              <option value="memory">Needs Review</option>
-              <option value="alpha">Alphabetical</option>
-            </select>
           </div>
 
-          {/* Active filter summary */}
-          {(filterLang !== 'all' || filterPOS !== 'all' || search) && (
-            <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75rem', color: 'var(--clr-text-muted)' }}>
+          {/* Language Filter */}
+          <div className="flex flex-wrap gap-2" style={{ marginBottom: '10px' }} role="group" aria-label="Filter by language">
+            {langOptions.map(l => {
+              const active = filterLang === l.id;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  id={`filter-lang-${l.id}`}
+                  aria-pressed={active}
+                  onClick={() => setFilterLang(l.id)}
+                  className={`btn btn-sm ${active ? 'btn-primary' : 'btn-outline'}`}
+                  style={{ minHeight: '32px', padding: '4px 10px', fontSize: '0.78rem' }}
+                >
+                  {l.id !== 'all' && <LanguageBadge code={l.flag} color={active ? '#ffffff' : l.color} size="sm" />}
+                  <span>{l.name}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* POS Filter */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by part of speech">
+            {posTypes.map(pos => {
+              const active = filterPOS === pos;
+              return (
+                <button
+                  key={pos}
+                  type="button"
+                  id={`filter-pos-${pos}`}
+                  aria-pressed={active}
+                  onClick={() => setFilterPOS(pos)}
+                  className={`btn btn-sm ${active ? 'btn-accent' : 'btn-ghost'}`}
+                  style={{
+                    minHeight: '30px',
+                    padding: '4px 10px',
+                    fontSize: '0.75rem',
+                    border: active ? '1px solid var(--clr-accent)' : '1px solid var(--clr-border)',
+                  }}
+                >
+                  {pos === 'all' ? 'All Parts of Speech' : pos}
+                </button>
+              );
+            })}
+          </div>
+
+          {hasFilters && (
+            <div className="flex items-center flex-wrap gap-3" style={{ marginTop: '12px', fontSize: '0.78rem', color: 'var(--clr-text-muted)' }}>
               <span>Showing {filtered.length} of {vocabulary.length} words</span>
               <button
-                onClick={() => { setFilterLang('all'); setFilterPOS('all'); setSearch(''); }}
-                style={{ background: 'none', border: 'none', color: 'var(--clr-danger)', cursor: 'pointer', fontSize: '0.75rem', padding: '0 4px' }}
+                type="button"
+                onClick={resetFilters}
+                className="btn btn-ghost btn-sm"
+                style={{ color: 'var(--clr-danger)', minHeight: '28px', padding: '2px 8px' }}
               >
-                ✕ Clear filters
+                <Icon name="x" size={13} />
+                <span>Clear filters</span>
               </button>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Word List */}
-        <div style={{ animation: 'fadeIn 0.5s ease 0.4s both' }}>
+        <section aria-label="Vocabulary entries">
           {filtered.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '64px', color: 'var(--clr-text-muted)' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '16px' }}>📭</div>
-              <p>No words found. Play more games to discover vocabulary!</p>
-            </div>
+            <EmptyState
+              icon="inbox"
+              title="No matching words"
+              description={hasFilters ? 'No vocabulary entries match your active search or filters.' : 'Play more sessions to collect vocabulary words.'}
+              actionLabel={hasFilters ? 'Reset Filters' : 'Play Now'}
+              onAction={hasFilters ? resetFilters : () => onNavigate('game-mode')}
+            />
           ) : (
-            filtered.map(word => <VocabRow key={word.id} word={word} />)
+            filtered.map(word => <VocabRow key={word.id} word={word} todayISO={todayISO} />)
           )}
-        </div>
+        </section>
 
         {/* Language Coverage */}
-        <div className="card" style={{ marginTop: '32px', animation: 'fadeIn 0.5s ease 0.5s both' }}>
-          <h3 style={{ fontSize: '1rem', marginBottom: '20px' }}>Language Coverage</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <section className="card" style={{ marginTop: '28px' }} aria-labelledby="heading-coverage">
+          <h2 id="heading-coverage" style={{ fontSize: '1.05rem', marginBottom: '16px' }}>Language Coverage</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {languages.filter(l => l.unlocked && l.wordsDiscovered > 0).map(lang => {
               const langWords = vocabulary.filter(w => w.languageId === lang.id);
-              const avgMemory = langWords.length ? Math.round(langWords.reduce((s, w) => s + w.memoryScore, 0) / langWords.length * 100) : 0;
+              const avgMemory = langWords.length
+                ? Math.round((langWords.reduce((s, w) => s + w.memoryScore, 0) / langWords.length) * 100)
+                : 0;
               return (
                 <div key={lang.id}>
-                  <div className="flex justify-between" style={{ marginBottom: '6px', fontSize: '0.85rem' }}>
-                    <span>{lang.flag} {lang.name}</span>
-                    <span style={{ color: 'var(--clr-text-muted)' }}>{langWords.length} words · {avgMemory}% avg memory</span>
+                  <div className="flex items-center justify-between flex-wrap gap-2" style={{ marginBottom: '6px', fontSize: '0.85rem' }}>
+                    <span className="flex items-center gap-2">
+                      <LanguageBadge code={lang.flag} color={lang.color} size="sm" />
+                      <span style={{ fontWeight: 600 }}>{lang.name}</span>
+                    </span>
+                    <span style={{ color: 'var(--clr-text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
+                      {langWords.length} words · {avgMemory}% avg memory
+                    </span>
                   </div>
                   <div className="progress-bar">
-                    <div className="progress-fill" style={{ width: `${avgMemory}%`, background: `linear-gradient(90deg, ${lang.color}88, ${lang.color})` }} />
+                    <div className="progress-fill" style={{ width: `${avgMemory}%`, background: lang.color }} />
                   </div>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
