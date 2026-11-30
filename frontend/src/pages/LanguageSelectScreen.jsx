@@ -1,87 +1,83 @@
-import { StarBackground, LanguageCard } from '../components/UI';
+import { LanguageCard } from '../components/UI';
+import { Icon } from '../components/Icons';
 
 export function LanguageSelectScreen({ languages, onSelect, onBack }) {
   const unlocked = languages.filter(l => l.unlocked);
   const locked = languages.filter(l => !l.unlocked);
 
+  const expeditionStages = [
+    { phase: 'Discovery',     icon: 'eye',       desc: 'First contact with the language' },
+    { phase: 'Recognition',   icon: 'lightbulb', desc: 'Identify familiar patterns' },
+    { phase: 'Comprehension', icon: 'brain',     desc: 'Understand sentence structure' },
+    { phase: 'Independence',  icon: 'unlock',    desc: 'Decode with less help' },
+    { phase: 'Mastery',       icon: 'star',      desc: 'Answer without assistance' },
+  ];
+
   return (
-    <div className="screen" style={{ padding: '100px 0 60px' }}>
-      <StarBackground />
-      <div className="bg-animated" />
-      <div className="container" style={{ position: 'relative', zIndex: 1 }}>
-        <div style={{ marginBottom: '32px', animation: 'fadeIn 0.5s ease' }}>
-          <button className="btn btn-ghost btn-sm" onClick={onBack} style={{ marginBottom: '16px' }}>
-            ← Back
+    <main id="main-content" tabIndex={-1} className="screen">
+      <div className="container">
+        <header style={{ marginBottom: '28px' }} className="animate-fadeIn">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} style={{ marginBottom: '12px' }}>
+            <Icon name="arrowLeft" size={15} />
+            <span>Back</span>
           </button>
-          <h1 style={{ marginBottom: '8px' }}>Language Expedition</h1>
+          <h1 style={{ marginBottom: '6px' }}>Language Expedition</h1>
           <p style={{ color: 'var(--clr-text-muted)' }}>
             Select a language to begin your deciphering journey
           </p>
-        </div>
+        </header>
 
         {/* Unlocked Languages */}
-        <div style={{ marginBottom: '48px', animation: 'fadeIn 0.6s ease 0.1s both' }}>
-          <div className="flex items-center gap-3" style={{ marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '1.2rem' }}>Available Languages</h2>
-            <div className="badge badge-success">{unlocked.length} unlocked</div>
+        <section style={{ marginBottom: '40px' }} aria-labelledby="heading-available-langs">
+          <div className="flex items-center gap-3" style={{ marginBottom: '16px' }}>
+            <h2 id="heading-available-langs" style={{ fontSize: '1.15rem' }}>Available Languages</h2>
+            <span className="badge badge-success">{unlocked.length} unlocked</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+          <div className="grid-auto-cards">
             {unlocked.map(lang => (
               <LanguageCard key={lang.id} language={lang} onClick={onSelect} />
             ))}
           </div>
-        </div>
+        </section>
 
         {/* Locked Languages */}
         {locked.length > 0 && (
-          <div style={{ animation: 'fadeIn 0.6s ease 0.2s both' }}>
-            <div className="flex items-center gap-3" style={{ marginBottom: '20px' }}>
-              <h2 style={{ fontSize: '1.2rem', color: 'var(--clr-text-muted)' }}>Coming Soon</h2>
-              <div className="badge" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--clr-text-muted)' }}>
-                {locked.length} locked
-              </div>
+          <section style={{ marginBottom: '40px' }} aria-labelledby="heading-locked-langs">
+            <div className="flex items-center gap-3" style={{ marginBottom: '16px' }}>
+              <h2 id="heading-locked-langs" style={{ fontSize: '1.15rem', color: 'var(--clr-text-muted)' }}>Coming Soon</h2>
+              <span className="badge badge-neutral">{locked.length} locked</span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+            <div className="grid-auto-cards">
               {locked.map(lang => (
                 <LanguageCard key={lang.id} language={lang} />
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Info Box */}
-        <div className="card" style={{
-          marginTop: '48px',
-          background: 'rgba(124,58,255,0.05)',
-          borderColor: 'rgba(124,58,255,0.2)',
-          animation: 'fadeIn 0.6s ease 0.3s both',
-        }}>
-          <h3 style={{ fontSize: '1rem', marginBottom: '16px', color: 'var(--clr-primary-light)' }}>
-            🗺️ How Language Expedition Works
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', textAlign: 'center' }}>
-            {[
-              { phase: 'Discovery', icon: '👁️', desc: 'First contact with the language' },
-              { phase: 'Recognition', icon: '💡', desc: 'Identify familiar patterns' },
-              { phase: 'Comprehension', icon: '🧠', desc: 'Understand sentence structure' },
-              { phase: 'Independence', icon: '🔓', desc: 'Decode with less help' },
-              { phase: 'Mastery', icon: '⭐', desc: 'Answer without assistance' },
-            ].map((step, i) => (
-              <div key={i} style={{
-                padding: '12px 8px',
-                borderRadius: 'var(--radius-md)',
-                background: 'rgba(255,255,255,0.03)',
-              }}>
-                <div style={{ fontSize: '1.5rem', marginBottom: '6px' }}>{step.icon}</div>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--clr-primary-light)', marginBottom: '4px' }}>
+        {/* How It Works */}
+        <section className="card" aria-labelledby="heading-how-expedition">
+          <div className="flex items-center gap-2" style={{ marginBottom: '16px', color: 'var(--clr-primary-light)' }}>
+            <Icon name="map" size={18} />
+            <h2 id="heading-how-expedition" style={{ fontSize: '1rem', color: 'var(--clr-primary-light)' }}>
+              How Language Expedition Works
+            </h2>
+          </div>
+          <div className="grid-5">
+            {expeditionStages.map((step, i) => (
+              <div key={i} className="surface-row text-center" style={{ padding: '14px 10px' }}>
+                <div style={{ color: 'var(--clr-primary-light)', marginBottom: '8px', display: 'flex', justifyContent: 'center' }}>
+                  <Icon name={step.icon} size={20} />
+                </div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--clr-text-primary)', marginBottom: '4px' }}>
                   {step.phase}
                 </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--clr-text-muted)' }}>{step.desc}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--clr-text-muted)', lineHeight: 1.4 }}>{step.desc}</div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
