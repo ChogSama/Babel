@@ -49,10 +49,11 @@ export default function App() {
     setScreen(to);
   };
 
-  // Every screen transition starts at the top with focus on the new screen,
-  // which also covers game → result and review → notebook transitions.
+  // Every screen transition starts at the top. Game and review screens manage
+  // their own focus (question prompt / flashcard), so don't override them.
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    if (screen === 'game' || screen === 'review') return;
     document.getElementById('main-content')?.focus({ preventScroll: true });
   }, [screen]);
 
